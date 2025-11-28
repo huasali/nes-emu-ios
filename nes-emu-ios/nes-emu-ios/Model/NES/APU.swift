@@ -24,7 +24,6 @@
 //  SOFTWARE.
 
 import Foundation
-import os
 
 struct APUStepResults
 {
@@ -49,19 +48,13 @@ struct APU
     private var framePeriod: UInt8
     private var frameValue: UInt8
     private var frameIRQ: Bool
-    private var frameIRQInhibited: Bool
     private var filterChain: FilterChain
     var filtersEnabled: Bool { return self.filterChain.filters.count > 0}
     var dmcCurrentAddress: UInt16 { return self.dmc.currentAddress }
     
     static let frameCounterRate: Double = Double(CPU.frequency) / 240.0
 
-    static let lengthTable: [UInt8] = [
-        10, 254, 20, 2, 40, 4, 80, 6,
-        160, 8, 60, 10, 14, 12, 26, 14,
-        12, 16, 24, 18, 48, 20, 96, 22,
-        192, 24, 72, 26, 16, 28, 32, 30
-    ]
+    static let lengthTable: [UInt8] = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
     
     /// pulseTable[i] = 95.52 / ((8128.0 / Float32(i)) + 100)
     private static let pulseTable: [Float32] = [0.0, 0.011609139, 0.02293948, 0.034000948, 0.044803, 0.05535466, 0.06566453, 0.07574082, 0.0855914, 0.09522375, 0.10464504, 0.11386215, 0.12288164, 0.1317098, 0.14035264, 0.14881596, 0.15710525, 0.16522588, 0.17318292, 0.18098126, 0.18862559, 0.19612046, 0.20347017, 0.21067894, 0.21775076, 0.2246895, 0.23149887, 0.23818247, 0.24474378, 0.25118607, 0.25751257]
@@ -80,17 +73,15 @@ struct APU
             self.framePeriod = safeState.framePeriod
             self.frameValue = safeState.frameValue
             self.frameIRQ = safeState.frameIRQ
-            self.frameIRQInhibited = safeState.frameIRQInhibited
             self.audioBuffer = safeState.audioBuffer.count == Int(aSampleRate.bufferCapacity) ? safeState.audioBuffer : [Float32].init(repeating: 0.0, count: Int(aSampleRate.bufferCapacity))
             self.audioBufferIndex = Int(safeState.audioBufferIndex)
         }
         else
         {
             self.cycle = 0
-            self.framePeriod = 4
+            self.framePeriod = 0
             self.frameValue = 0
             self.frameIRQ = false
-            self.frameIRQInhibited = false
             self.audioBuffer = [Float32].init(repeating: 0.0, count: Int(aSampleRate.bufferCapacity))
             self.audioBufferIndex = 0
         }
@@ -109,40 +100,43 @@ struct APU
     
     var apuState: APUState
     {
-        return APUState(cycle: self.cycle, framePeriod: self.framePeriod, frameValue: self.frameValue, frameIRQ: self.frameIRQ, frameIRQInhibited: self.frameIRQInhibited, audioBuffer: self.audioBuffer, audioBufferIndex: UInt32(self.audioBufferIndex), pulse1: self.pulse1.pulseState, pulse2: self.pulse2.pulseState, triangle: self.triangle.triangleState, noise: self.noise.noiseState, dmc: self.dmc.dmcState)
+        return APUState(cycle: self.cycle, framePeriod: self.framePeriod, frameValue: self.frameValue, frameIRQ: self.frameIRQ, frameIRQInhibited: true, audioBuffer: self.audioBuffer, audioBufferIndex: UInt32(self.audioBufferIndex), pulse1: self.pulse1.pulseState, pulse2: self.pulse2.pulseState, triangle: self.triangle.triangleState, noise: self.noise.noiseState, dmc: self.dmc.dmcState)
     }
     
     mutating func step(dmcCurrentAddressValue aDmcCurrentAddressValue: UInt8) -> APUStepResults
     {
+        let shouldFireIRQ: Bool
         let cycle1 = self.cycle
-        self.cycle += 1
+        self.cycle &+= 1
         let cycle2 = self.cycle
         let numCPUStallCycles: UInt64 = self.stepTimer(dmcCurrentAddressValue: aDmcCurrentAddressValue)
-        let f1 = Int(Double(cycle1) / APU.frameCounterRate)
-        let f2 = Int(Double(cycle2) / APU.frameCounterRate)
+        let dc1 = Double(cycle1)
+        let dc2 = Double(cycle2)
+        let f1 = Int(dc1 / APU.frameCounterRate)
+        let f2 = Int(dc2 / APU.frameCounterRate)
         if f1 != f2
         {
-            self.frameIRQ = self.stepFrameCounter()
+            shouldFireIRQ = self.stepFrameCounter()
         }
         else
         {
-            self.frameIRQ = false
+            shouldFireIRQ = false
         }
-        let s1 = Int(Double(cycle1) / self.cycleSampleRate)
-        let s2 = Int(Double(cycle2) / self.cycleSampleRate)
+        let s1 = Int(dc1 / self.cycleSampleRate)
+        let s2 = Int(dc2 / self.cycleSampleRate)
         if s1 != s2
         {
             self.sendSample()
         }
         
-        return APUStepResults(shouldTriggerIRQOnCPU: self.frameIRQ, numCPUStallCycles: numCPUStallCycles)
+        return APUStepResults(shouldTriggerIRQOnCPU: shouldFireIRQ, numCPUStallCycles: numCPUStallCycles)
     }
 
     mutating func sendSample()
     {
         let output = self.filterChain.step(x: self.output())
         self.audioBuffer[self.audioBufferIndex] = output
-        self.audioBufferIndex += 1
+        self.audioBufferIndex &+= 1
         if self.audioBufferIndex >= self.audioBuffer.count
         {
             self.audioBufferIndex = 0
@@ -157,8 +151,8 @@ struct APU
         let t = self.triangle.output()
         let n = self.noise.output()
         let d = self.dmc.output()
-        let pulseOut = APU.pulseTable[Int(p1 + p2)]
-        let tndOut = APU.tndTable[Int((3 * t) + (2 * n) + d)]
+        let pulseOut = APU.pulseTable[Int(p1 &+ p2)]
+        let tndOut = APU.tndTable[Int((3 &* t) + (2 &* n) &+ d)]
         return pulseOut + tndOut
     }
 
@@ -173,7 +167,7 @@ struct APU
         switch self.framePeriod
         {
         case 4:
-            self.frameValue = (self.frameValue + 1) % 4
+            self.frameValue = (self.frameValue &+ 1) % 4
             switch self.frameValue
             {
             case 0, 2:
@@ -186,14 +180,14 @@ struct APU
                 self.stepEnvelope()
                 self.stepSweep()
                 self.stepLength()
-                if !self.frameIRQInhibited
+                if self.frameIRQ
                 {
                     shouldFireIRQ = true
                 }
             default: break
             }
         case 5:
-            self.frameValue = (self.frameValue + 1) % 5
+            self.frameValue = (self.frameValue &+ 1) % 5
             switch self.frameValue
             {
             case 0, 2:
@@ -251,14 +245,35 @@ struct APU
         self.noise.stepLength()
     }
 
-    mutating func readRegister(address aAddress: UInt16) -> UInt8
+    func readRegister() -> UInt8
     {
-        switch aAddress
+        var result: UInt8 = 0
+        if self.pulse1.lengthValue > 0
         {
-        case 0x4015:
-            return self.readStatus()
-        default: return 0
+            result |= 1
         }
+        
+        if self.pulse2.lengthValue > 0
+        {
+            result |= 2
+        }
+        
+        if self.triangle.lengthValue > 0
+        {
+            result |= 4
+        }
+        
+        if self.noise.lengthValue > 0
+        {
+            result |= 8
+        }
+        
+        if self.dmc.currentLength > 0
+        {
+            result |= 16
+        }
+        
+        return result
     }
 
     mutating func writeRegister(address aAddress: UInt16, value aValue: UInt8)
@@ -308,70 +323,8 @@ struct APU
         }
     }
 
-    mutating func readStatus() -> UInt8
-    {
-        /* APU Status Read (0x4015)
-         7  bit  0
-         ---- ----
-         IF-D NT21  DMC interrupt (I), frame interrupt (F), DMC active (D), length counter > 0 (N/T/2/1)
-         */
-        
-        var result: UInt8 = 0
-        if self.pulse1.lengthValue > 0
-        {
-            result |= 1
-        }
-        
-        if self.pulse2.lengthValue > 0
-        {
-            result |= 2
-        }
-        
-        if self.triangle.lengthValue > 0
-        {
-            result |= 4
-        }
-        
-        if self.noise.lengthValue > 0
-        {
-            result |= 8
-        }
-        
-        if self.dmc.currentLength > 0
-        {
-            result |= 16
-        }
-        
-        if self.frameIRQ
-        {
-            result |= 64
-        }
-        
-        if self.dmc.irq
-        {
-            result |= 128
-        }
-        
-        self.frameIRQ = false // side effect: reading status should clear frameIRQ flag
-        
-        return result
-    }
-
     mutating func writeControl(value aValue: UInt8)
     {
-        /* APU Write Status (0x4015)
-         7  bit  0
-         ---- ----
-         ---D ----  DMC Channel Enable
-         ---- N---  Noise Channel Enable
-         ---- -T--  Triangle Channel Enable
-         ---- --2-  Pulse Channel 2 Enable
-         ---- ---1  Pulse Channel 1 Enable
-         
-         Writing to this register clears the DMC interrupt flag.
-         Power-up and reset have the effect of writing $00, silencing all channels.
-         */
-        
         self.pulse1.enabled = aValue & 1 == 1
         self.pulse2.enabled = aValue & 2 == 2
         self.triangle.enabled = aValue & 4 == 4
@@ -409,30 +362,12 @@ struct APU
                 self.dmc.restart()
             }
         }
-        
-        self.dmc.irq = false
     }
 
     mutating func writeFrameCounter(value aValue: UInt8)
     {
-        /* APU Write Frame Counter 0x4017
-         7  bit  0
-         ---- ----
-         M--- ----  Sequencer mode (M): 0 selects 4-step sequence, 1 selects 5-step sequence
-         -I-- ----  Interrupt inhibit flag (I). If set, the frame interrupt flag is cleared, otherwise it is unaffected.
-         
-         Side effects
-          - After 3 or 4 CPU clock cycles*, the timer is reset.
-          - If the mode flag is set, then both "quarter frame" and "half frame" signals are also generated
-         */
-        self.framePeriod = 4 + (aValue >> 7) & 1
-        self.frameIRQInhibited = (aValue >> 6) & 1 == 0
-        
-        if self.frameIRQInhibited
-        {
-            self.frameIRQ = false
-        }
-        
+        self.framePeriod = 4 &+ (aValue >> 7) & 1
+        self.frameIRQ = (aValue >> 6) & 1 == 0
         if self.framePeriod == 5
         {
             self.stepEnvelope()
@@ -545,18 +480,9 @@ struct APU
             return PulseState.init(enabled: self.enabled, lengthEnabled: self.lengthEnabled, lengthValue: self.lengthValue, timerPeriod: self.timerPeriod, timerValue: self.timerValue, dutyMode: self.dutyMode, dutyValue: self.dutyValue, sweepReload: self.sweepReload, sweepEnabled: self.sweepEnabled, sweepNegate: self.sweepNegate, sweepShift: self.sweepShift, sweepPeriod: self.sweepPeriod, sweepValue: self.sweepValue, envelopeEnabled: self.envelopeEnabled, envelopeLoop: self.envelopeLoop, envelopeStart: self.envelopeStart, envelopePeriod: self.envelopePeriod, envelopeValue: self.envelopeValue, envelopeVolume: self.envelopeVolume, constantVolume: self.constantVolume)
         }
         
+        @inline(__always)
         mutating func writeControl(value aValue: UInt8)
         {
-            /* Pulse Control (Pulse 1: 0x4000, Pulse 2: 0x4004)
-             7  bit  0
-             ---- ----
-             DD-- ----   Duty Cycle (D)
-             --L- ----   Length Counter Halt (L)
-             ---C ----   Constant Volume (C)
-             ---- VVVV   Volume / Envelope (V)
-             
-             Side effects    The duty cycle is changed (see table below), but the sequencer's current position isn't affected.
-             */
             self.dutyMode = (aValue >> 6) & 3
             self.lengthEnabled = (aValue >> 5) & 1 == 0
             self.envelopeLoop = (aValue >> 5) & 1 == 1
@@ -565,18 +491,9 @@ struct APU
             self.constantVolume = aValue & 15
         }
 
+        @inline(__always)
         mutating func writeSweep(value aValue: UInt8)
         {
-            /* Sweep Control (Pulse 1: 0x4001, Pulse 2: 0x4005)
-             7  bit  0
-             ---- ----
-             E--- ----   Enabled flag
-             -PPP ----   Period: The divider's period is P + 1 half-frames
-             ---- N---   Negate flag (0: add to period, sweeping toward lower frequencies, 1: subtract from period, sweeping toward higher frequencies)
-             ---- -SSS   Shift count (number of bits)
-             
-             Side effects    Sets the reload flag
-             */
             self.sweepEnabled = (aValue >> 7) & 1 == 1
             self.sweepPeriod = ((aValue >> 4) & 7) + 1
             self.sweepNegate = (aValue >> 3) & 1 == 1
@@ -584,45 +501,28 @@ struct APU
             self.sweepReload = true
         }
 
+        @inline(__always)
         mutating func writeTimerLow(value aValue: UInt8)
         {
-            /* Pulse Timer Low (Pulse 1: 0x4002, Pulse 2: 0x4006)
-             7  bit  0
-             ---- ----
-             TTTT TTTT   Timer low (T)
-             */
             self.timerPeriod = (self.timerPeriod & 0xFF00) | UInt16(aValue)
         }
 
+        @inline(__always)
         mutating func writeTimerHigh(value aValue: UInt8)
         {
-            /* Pulse Timer High (Pulse 1: 0x4003, Pulse 2: 0x4007)
-             7  bit  0
-             ---- ----
-             LLLL L---   Length Counter Load (L)
-             ---- -TTT   Timer High Bits (T)
-             
-             Side effects
-              - The sequencer is immediately restarted at the first value of the current sequence.
-              - The envelope is also restarted.
-              - The period divider is not reset.[1]
-             */
-
-            if self.enabled
-            {
-                self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
-            }
+            self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
             self.timerPeriod = (self.timerPeriod & 0x00FF) | (UInt16(aValue & 7) << 8)
             self.envelopeStart = true
             self.dutyValue = 0
         }
 
+        @inline(__always)
         mutating func stepTimer()
         {
             if self.timerValue == 0
             {
                 self.timerValue = self.timerPeriod
-                self.dutyValue = (self.dutyValue + 1) % 8
+                self.dutyValue = (self.dutyValue &+ 1) & 0x07
             }
             else
             {
@@ -630,6 +530,7 @@ struct APU
             }
         }
 
+        @inline(__always)
         mutating func stepEnvelope()
         {
             if self.envelopeStart
@@ -640,13 +541,13 @@ struct APU
             }
             else if self.envelopeValue > 0
             {
-                self.envelopeValue -= 1
+                self.envelopeValue &-= 1
             }
             else
             {
                 if self.envelopeVolume > 0
                 {
-                    self.envelopeVolume -= 1
+                    self.envelopeVolume &-= 1
                 }
                 else if self.envelopeLoop
                 {
@@ -657,6 +558,7 @@ struct APU
             }
         }
 
+        @inline(__always)
         mutating func stepSweep()
         {
             if self.sweepReload
@@ -670,7 +572,7 @@ struct APU
             }
             else if self.sweepValue > 0
             {
-                self.sweepValue -= 1
+                self.sweepValue &-= 1
             }
             else
             {
@@ -682,14 +584,16 @@ struct APU
             }
         }
 
+        @inline(__always)
         mutating func stepLength()
         {
             if self.lengthEnabled && self.lengthValue > 0
             {
-                self.lengthValue -= 1
+                self.lengthValue &-= 1
             }
         }
 
+        @inline(__always)
         mutating func sweep()
         {
             let delta = self.timerPeriod >> self.sweepShift
@@ -698,7 +602,7 @@ struct APU
                 self.timerPeriod -= delta
                 if self.channel == 1
                 {
-                    self.timerPeriod -= 1
+                    self.timerPeriod &-= 1
                 }
             }
             else
@@ -707,36 +611,24 @@ struct APU
             }
         }
 
+        @inline(__always)
         func output() -> UInt8
         {
-            if !self.enabled
+            let result: UInt8
+            if !self.enabled || self.lengthValue == 0 || self.timerPeriod < 8 || self.timerPeriod > 0x7FF || Pulse.dutyTable[Int(self.dutyMode)][Int(self.dutyValue)] == 0
             {
-                return 0
+                result = 0
             }
-            
-            if self.lengthValue == 0
+            else if self.envelopeEnabled
             {
-                return 0
-            }
-            
-            if Pulse.dutyTable[Int(self.dutyMode)][Int(self.dutyValue)] == 0
-            {
-                return 0
-            }
-            
-            if self.timerPeriod < 8 || self.timerPeriod > 0x7FF
-            {
-                return 0
-            }
-
-            if self.envelopeEnabled
-            {
-                return self.envelopeVolume
+                result = self.envelopeVolume
             }
             else
             {
-                return self.constantVolume
+                result = self.constantVolume
             }
+            
+            return result
         }
     }
     
@@ -790,28 +682,29 @@ struct APU
             return TriangleState.init(enabled: self.enabled, lengthEnabled: self.lengthEnabled, lengthValue: self.lengthValue, timerPeriod: self.timerPeriod, timerValue: self.timerValue, dutyValue: self.dutyValue, counterPeriod: self.counterPeriod, counterValue: self.counterValue, counterReload: self.counterReload)
         }
         
+        @inline(__always)
         mutating func writeControl(value aValue: UInt8)
         {
             self.lengthEnabled = (aValue >> 7) & 1 == 0
             self.counterPeriod = aValue & 0x7F
         }
 
+        @inline(__always)
         mutating func writeTimerLow(value aValue: UInt8)
         {
             self.timerPeriod = (self.timerPeriod & 0xFF00) | UInt16(aValue)
         }
 
+        @inline(__always)
         mutating func writeTimerHigh(value aValue: UInt8)
         {
-            if self.enabled
-            {
-                self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
-            }
+            self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
             self.timerPeriod = (self.timerPeriod & 0x00FF) | (UInt16(aValue & 7) << 8)
             self.timerValue = self.timerPeriod
             self.counterReload = true
         }
 
+        @inline(__always)
         mutating func stepTimer()
         {
             if self.timerValue == 0
@@ -819,23 +712,25 @@ struct APU
                 self.timerValue = self.timerPeriod
                 if self.lengthValue > 0 && self.counterValue > 0
                 {
-                    self.dutyValue = (self.dutyValue + 1) % 32
+                    self.dutyValue = (self.dutyValue &+ 1) & 0x1F
                 }
             }
             else
             {
-                self.timerValue -= 1
+                self.timerValue &-= 1
             }
         }
 
+        @inline(__always)
         mutating func stepLength()
         {
             if self.lengthEnabled && self.lengthValue > 0
             {
-                self.lengthValue -= 1
+                self.lengthValue &-= 1
             }
         }
 
+        @inline (__always)
         mutating func stepCounter()
         {
             if self.counterReload
@@ -844,7 +739,7 @@ struct APU
             }
             else if self.counterValue > 0
             {
-                self.counterValue -= 1
+                self.counterValue &-= 1
             }
             
             if self.lengthEnabled
@@ -926,6 +821,7 @@ struct APU
             return NoiseState(enabled: self.enabled, mode: self.mode, shiftRegister: self.shiftRegister, lengthEnabled: self.lengthEnabled, lengthValue: self.lengthValue, timerPeriod: self.timerPeriod, timerValue: self.timerValue, envelopeEnabled: self.envelopeEnabled, envelopeLoop: self.envelopeLoop, envelopeStart: self.envelopeStart, envelopePeriod: self.envelopePeriod, envelopeValue: self.envelopeValue, envelopeVolume: self.envelopeVolume, constantVolume: self.constantVolume)
         }
         
+        @inline (__always)
         mutating func writeControl(value aValue: UInt8)
         {
             self.lengthEnabled = (aValue >> 5) & 1 == 0
@@ -935,22 +831,21 @@ struct APU
             self.constantVolume = aValue & 15
         }
 
+        @inline (__always)
         mutating func writePeriod(value aValue: UInt8)
         {
             self.mode = aValue & 0x80 == 0x80
             self.timerPeriod = Noise.noiseTable[Int(aValue & 0x0F)]
         }
 
+        @inline (__always)
         mutating func writeLength(value aValue: UInt8)
         {
-            if self.enabled
-            {
-                self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
-            }
-            
+            self.lengthValue = APU.lengthTable[Int(aValue >> 3)]
             self.envelopeStart = true
         }
 
+        @inline (__always)
         mutating func stepTimer()
         {
             if self.timerValue == 0
@@ -958,13 +853,13 @@ struct APU
                 self.timerValue = self.timerPeriod
                 let shift: UInt8 = self.mode ? 6 : 1
                 let b1 = self.shiftRegister & 1
-                let b2 = (self.shiftRegister >> shift) & 1
-                self.shiftRegister >>= 1
-                self.shiftRegister |= (b1 ^ b2) << 14
+                let b2 = (self.shiftRegister &>> shift) & 1
+                self.shiftRegister &>>= 1
+                self.shiftRegister |= (b1 ^ b2) &<< 14
             }
             else
             {
-                self.timerValue -= 1
+                self.timerValue &-= 1
             }
         }
 
@@ -978,13 +873,13 @@ struct APU
             }
             else if self.envelopeValue > 0
             {
-                self.envelopeValue -= 1
+                self.envelopeValue &-= 1
             }
             else
             {
                 if self.envelopeVolume > 0
                 {
-                    self.envelopeVolume -= 1
+                    self.envelopeVolume &-= 1
                 }
                 else if self.envelopeLoop
                 {
@@ -994,29 +889,32 @@ struct APU
             }
         }
 
+        @inline (__always)
         mutating func stepLength()
         {
             if self.lengthEnabled && self.lengthValue > 0
             {
-                self.lengthValue -= 1
+                self.lengthValue &-= 1
             }
         }
 
+        @inline (__always)
         func output() -> UInt8
         {
+            let result: UInt8
             if !self.enabled || self.lengthValue == 0 || self.shiftRegister & 1 == 1 || self.timerPeriod < 3
             {
-                return 0
+                result = 0
             }
-            
-            if self.envelopeEnabled
+            else if self.envelopeEnabled
             {
-                return self.envelopeVolume
+                result = self.envelopeVolume
             }
             else
             {
-                return self.constantVolume
+                result = self.constantVolume
             }
+            return result
         }
     }
     
@@ -1025,7 +923,6 @@ struct APU
         var enabled: Bool
         var currentAddress: UInt16
         var currentLength: UInt16
-        var irq: Bool
         private var value: UInt8
         private var sampleAddress: UInt16
         private var sampleLength: UInt16
@@ -1034,6 +931,7 @@ struct APU
         private var tickPeriod: UInt8
         private var tickValue: UInt8
         private var loop: Bool
+        private var irq: Bool
         
         static let dmcTable: [UInt8] = [214, 190, 170, 160, 143, 127, 113, 107, 95, 80, 71, 64, 53, 42, 36, 27]
         
@@ -1076,6 +974,7 @@ struct APU
             return DMCState(enabled: self.enabled, value: self.value, sampleAddress: self.sampleAddress, sampleLength: self.sampleLength, currentAddress: self.currentAddress, currentLength: self.currentLength, shiftRegister: self.shiftRegister, bitCount: self.bitCount, tickPeriod: self.tickPeriod, tickValue: self.tickValue, loop: self.loop, irq: self.irq)
         }
         
+        @inline (__always)
         mutating func writeControl(value aValue: UInt8)
         {
             self.irq = aValue & 0x80 == 0x80
@@ -1083,23 +982,27 @@ struct APU
             self.tickPeriod = DMC.dmcTable[Int(aValue & 0x0F)]
         }
 
+        @inline (__always)
         mutating func writeValue(value aValue: UInt8)
         {
             self.value = aValue & 0x7F
         }
 
+        @inline (__always)
         mutating func writeAddress(value aValue: UInt8)
         {
             // Sample address = %11AAAAAA.AA000000
             self.sampleAddress = 0xC000 | (UInt16(aValue) << 6)
         }
 
+        @inline (__always)
         mutating func writeLength(value aValue: UInt8)
         {
             // Sample length = %0000LLLL.LLLL0001
             self.sampleLength = (UInt16(aValue) << 4) | 1
         }
 
+        @inline (__always)
         mutating func restart()
         {
             self.currentAddress = self.sampleAddress
@@ -1122,7 +1025,7 @@ struct APU
             }
             else
             {
-                self.tickValue -= 1
+                self.tickValue &-= 1
             }
             
             return numCPUStallCycles
@@ -1131,7 +1034,7 @@ struct APU
         mutating func stepReader(dmcCurrentAddressValue aDmcCurrentAddressValue: UInt8) -> UInt64
         {
             let numCPUStallCycles: UInt64
-            if self.currentLength > 0 && self.bitCount == 0
+            if self.bitCount == 0 && self.currentLength > 0
             {
                 numCPUStallCycles = 4
                 self.shiftRegister = aDmcCurrentAddressValue
@@ -1143,7 +1046,7 @@ struct APU
                     self.currentAddress = 0x8000
                 }
                 
-                self.currentLength -= 1
+                self.currentLength &-= 1
                 
                 if self.currentLength == 0 && self.loop
                 {
@@ -1169,21 +1072,22 @@ struct APU
             {
                 if self.value <= 125
                 {
-                    self.value += 2
+                    self.value &+= 2
                 }
             }
             else
             {
                 if self.value >= 2
                 {
-                    self.value -= 2
+                    self.value &-= 2
                 }
             }
             
             self.shiftRegister >>= 1
-            self.bitCount -= 1
+            self.bitCount &-= 1
         }
 
+        @inline (__always)
         func output() -> UInt8
         {
             return self.value

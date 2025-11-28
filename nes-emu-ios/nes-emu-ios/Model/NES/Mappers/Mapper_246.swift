@@ -36,7 +36,7 @@ class Mapper_246: MapperProtocol {
         
         // 初始化MapperState（传入正确参数）
         self.mapperState = MapperState(
-            mirroringMode: mirroringMode.rawValue,
+            mirroringMode: 0,
             ints: [selectedPrgBank, selectedChrBank], // 保存Bank状态
             bools: [],
             uint8s: [],
@@ -175,13 +175,3 @@ class Mapper_246: MapperProtocol {
     }
 }
 
-// 确保MirroringMode的rawValue可正常输出
-extension MirroringMode {
-    var rawValue: UInt8 {
-        switch self {
-        case .horizontal: return 0
-        case .vertical: return 1
-        default: return 0
-        }
-    }
-}

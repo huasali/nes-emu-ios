@@ -33,7 +33,7 @@ class Mapper_198: MapperProtocol {
         
         // 初始化MapperState（存储Bank和镜像状态）
         self.mapperState = MapperState(
-            mirroringMode: self.mirroringMode.rawValue,
+            mirroringMode: 0,
             ints: [selectedPrgBank, selectedChrBank],
             bools: [isMirroringControllable],
             uint8s: [],
@@ -118,7 +118,7 @@ class Mapper_198: MapperProtocol {
         
         // 同步到MapperState
         self.mapperState.ints = [selectedPrgBank, selectedChrBank]
-        self.mapperState.mirroringMode = self.mirroringMode.rawValue
+        self.mapperState.mirroringMode = 1
         
         os_log("Mapper_198 切换Bank - PRG：%d（0x%01X），CHR：%d（0x%01X）（写入值：0x%02X）",
                log: mapper198Log, type: .info,
