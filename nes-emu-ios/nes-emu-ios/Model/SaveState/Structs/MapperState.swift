@@ -27,9 +27,9 @@ import Foundation
 
 struct MapperState
 {
-    let mirroringMode: UInt8
-    let ints: [Int]
-    let bools: [Bool]
-    let uint8s: [UInt8]
-    let chr: [UInt8]
+    var mirroringMode: UInt8
+    var ints: [Int]
+    var bools: [Bool]
+    var uint8s: [UInt8]
+    var chr: [UInt8]
 }

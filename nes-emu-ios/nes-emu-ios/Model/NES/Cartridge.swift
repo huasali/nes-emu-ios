@@ -24,6 +24,7 @@
 //  SOFTWARE.
 
 import Foundation
+import os
 
 protocol CartridgeProtocol
 {
@@ -150,6 +151,10 @@ struct Cartridge: CartridgeProtocol
             return Mapper_NTDEC2722(withCartridge: self, state: aState)
         case .CamericaQuattro:
             return Mapper_CamericaQuattro(withCartridge: self, state: aState)
+        case .Mapper198:  // 添加此行
+            return Mapper_198(withCartridge: self)
+        case .Mapper246:  // 添加此行
+            return Mapper_246(withCartridge: self)
         default:
             return Mapper_UnsupportedPlaceholder(withCartridge: self, state: aState)
         }

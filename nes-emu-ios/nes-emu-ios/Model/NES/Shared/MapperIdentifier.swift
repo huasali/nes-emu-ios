@@ -226,7 +226,7 @@ enum MapperIdentifier: UInt8
     _195 = 195,
     _196 = 196,
     _197 = 197,
-    _198 = 198,
+    Mapper198 = 198,
     _199 = 199,
     _200 = 200,
     _201 = 201,
@@ -274,7 +274,7 @@ enum MapperIdentifier: UInt8
     _243 = 243,
     _244 = 244,
     _245 = 245,
-    _246 = 246,
+    Mapper246 = 246,
     _247 = 247,
     _248 = 248,
     _249 = 249,
@@ -309,6 +309,8 @@ enum MapperIdentifier: UInt8
              ._087,
              .TxSROM,
              .TQROM,
+             .Mapper198,
+             .Mapper246,
              .CamericaQuattro:
             return true
         default: return false

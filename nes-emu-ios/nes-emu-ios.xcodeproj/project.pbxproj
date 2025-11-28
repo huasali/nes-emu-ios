@@ -3,10 +3,14 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 53;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		51EC86972ED99B72009C03FE /* Mapper_246.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC86962ED99B71009C03FE /* Mapper_246.swift */; };
+		51EC86982ED99B72009C03FE /* Mapper_246.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC86962ED99B71009C03FE /* Mapper_246.swift */; };
+		51EC869A2ED9A73E009C03FE /* Mapper_198.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC86992ED9A73B009C03FE /* Mapper_198.swift */; };
+		51EC869B2ED9A73E009C03FE /* Mapper_198.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC86992ED9A73B009C03FE /* Mapper_198.swift */; };
 		991A515928280185006CAFF6 /* Mapper_NROM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991A515828280185006CAFF6 /* Mapper_NROM.swift */; };
 		991A515A28280185006CAFF6 /* Mapper_NROM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991A515828280185006CAFF6 /* Mapper_NROM.swift */; };
 		991A515C28281A55006CAFF6 /* Mapper_UNROM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991A515B28281A55006CAFF6 /* Mapper_UNROM.swift */; };
@@ -210,6 +214,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		51EC86962ED99B71009C03FE /* Mapper_246.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mapper_246.swift; sourceTree = "<group>"; };
+		51EC86992ED9A73B009C03FE /* Mapper_198.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mapper_198.swift; sourceTree = "<group>"; };
 		991A515828280185006CAFF6 /* Mapper_NROM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mapper_NROM.swift; sourceTree = "<group>"; };
 		991A515B28281A55006CAFF6 /* Mapper_UNROM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mapper_UNROM.swift; sourceTree = "<group>"; };
 		991A77B325411F8600152369 /* SettingsConfirmationCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsConfirmationCell.swift; sourceTree = "<group>"; };
@@ -459,6 +465,8 @@
 			isa = PBXGroup;
 			children = (
 				992164A2249D113D00EB4BAA /* Mapper_AxROM.swift */,
+				51EC86962ED99B71009C03FE /* Mapper_246.swift */,
+				51EC86992ED9A73B009C03FE /* Mapper_198.swift */,
 				995C9ADE249BECE000429ECC /* Mapper_CNROM.swift */,
 				99B45543281E0A36006BFF3B /* Mapper_87.swift */,
 				99B45546281E39DC006BFF3B /* Mapper_78.swift */,
@@ -819,9 +827,11 @@
 				995D08422533C84D008AD907 /* NSManagedObject+APUState.swift in Sources */,
 				995D07F72533759D008AD907 /* CoreDataModel.xcdatamodeld in Sources */,
 				996F42EA25341156001A31D2 /* DMCState.swift in Sources */,
+				51EC869B2ED9A73E009C03FE /* Mapper_198.swift in Sources */,
 				999AA95C248F668000DA77AA /* NesRomViewController.swift in Sources */,
 				995D07792532BDA0008AD907 /* ConsoleState.swift in Sources */,
 				995D081525338860008AD907 /* NSManagedObject+ConsoleState.swift in Sources */,
+				51EC86972ED99B72009C03FE /* Mapper_246.swift in Sources */,
 				99B1EDA2249EB07900BC66F3 /* SettingsInfoViewController.swift in Sources */,
 				995EEC49249DFB2300FE24F8 /* Settings.swift in Sources */,
 				996F42E425341139001A31D2 /* NoiseState.swift in Sources */,
@@ -896,6 +906,7 @@
 				9937C34A2A3F84ED007A4CBA /* Mapper_ColorDreams.swift in Sources */,
 				99A2924C26CA00A500A4D79B /* Mapper_VRC2c_VRC4b_VRC4d.swift in Sources */,
 				99B45545281E0A36006BFF3B /* Mapper_87.swift in Sources */,
+				51EC869A2ED9A73E009C03FE /* Mapper_198.swift in Sources */,
 				99B45548281E39DC006BFF3B /* Mapper_78.swift in Sources */,
 				99FA3CA624A6F1050065E539 /* Bundle+Version.swift in Sources */,
 				99BD700E24B81BB500D9A70D /* Mapper_Namcot118_TengenMimic1.swift in Sources */,
@@ -927,6 +938,7 @@
 				99FA3CB624A6F12A0065E539 /* APU.swift in Sources */,
 				995D07FB2533759D008AD907 /* CoreDataModel.xcdatamodeld in Sources */,
 				99FA3CA724A6F1090065E539 /* Date+Year.swift in Sources */,
+				51EC86982ED99B72009C03FE /* Mapper_246.swift in Sources */,
 				99FA3CBE24A6F1500065E539 /* Settings.swift in Sources */,
 				995D082E2533A076008AD907 /* CoreDataController.swift in Sources */,
 				99FA3C9124A6E7CD0065E539 /* AppDelegate.swift in Sources */,
@@ -1110,20 +1122,24 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "nes-emu-ios/nes-emu-ios.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-emu-ios/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = NES;
 				IPHONEOS_DEPLOYMENT_TARGET = 14.7;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-ios";
+				PRODUCT_BUNDLE_IDENTIFIER = com.gongniu.nes;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,6";
 			};
@@ -1135,20 +1151,24 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "nes-emu-ios/nes-emu-ios.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-emu-ios/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = NES;
 				IPHONEOS_DEPLOYMENT_TARGET = 14.7;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-ios";
+				PRODUCT_BUNDLE_IDENTIFIER = com.gongniu.nes;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_DISABLE_SAFETY_CHECKS = YES;
 				SWIFT_ENFORCE_EXCLUSIVE_ACCESS = off;
 				SWIFT_VERSION = 5.0;
@@ -1159,9 +1179,10 @@
 		99E2E20E2495D8C1008AFCDB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-thumbnail-provider/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 14.7;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1169,8 +1190,9 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-ios.nes-thumbnail-provider";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.gongniu.nes.thumbnail-provider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1180,9 +1202,10 @@
 		99E2E20F2495D8C1008AFCDB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-thumbnail-provider/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 14.7;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1190,8 +1213,9 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-ios.nes-thumbnail-provider";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.gongniu.nes.thumbnail-provider";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1204,13 +1228,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				CODE_SIGN_ENTITLEMENTS = "nes-emu-tvos/nes-emu-tvos.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-emu-tvos/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-tvos";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.gongniu.nes-tvos";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;
 				SWIFT_VERSION = 5.0;
@@ -1225,13 +1249,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				CODE_SIGN_ENTITLEMENTS = "nes-emu-tvos/nes-emu-tvos.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 354MRHL389;
+				DEVELOPMENT_TEAM = WW369W9G65;
 				INFOPLIST_FILE = "nes-emu-tvos/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.tomsalvo.nes-emu-tvos";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.gongniu.nes-tvos";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;
 				SWIFT_DISABLE_SAFETY_CHECKS = YES;
