@@ -152,9 +152,9 @@ struct Cartridge: CartridgeProtocol
         case .CamericaQuattro:
             return Mapper_CamericaQuattro(withCartridge: self, state: aState)
         case .Mapper198:  // 添加此行
-            return Mapper_198(withCartridge: self)
+            return Mapper_198(withCartridge: self, state: aState)
         case .Mapper246:  // 添加此行
-            return Mapper_246(withCartridge: self)
+            return Mapper_246(withCartridge: self, state: aState)
         default:
             return Mapper_UnsupportedPlaceholder(withCartridge: self, state: aState)
         }
